@@ -51,7 +51,7 @@ export const loginPatient = async (req, res) => {
 
 export const registerPatient = async (req, res) => {
   try {
-    const { fullName, email, password, phoneNumber, nic, bloodGroup, allergies, gender, age } = req.body;
+    const { fullName, email, password, phoneNumber, nic, bloodGroup, allergies, gender, dateOfBirth } = req.body;
 
     // Check if user already exists
     const existingPatient = await Patient.findOne({ $or: [{ email }, { nic }] });
@@ -61,7 +61,7 @@ export const registerPatient = async (req, res) => {
 
     // Create new patient
     const newPatient = new Patient({
-      fullName, email, password, phoneNumber, nic, bloodGroup, allergies, gender, age
+      fullName, email, password, phoneNumber, nic, bloodGroup, allergies, gender, dateOfBirth
     });
 
     // Save to database
