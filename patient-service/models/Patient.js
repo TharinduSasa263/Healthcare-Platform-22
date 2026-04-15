@@ -12,7 +12,7 @@ const patientSchema = new mongoose.Schema({
   bloodGroup: { type: String, required: true },
   allergies: { type: String },
   gender: { type: String, enum: ['Male', 'Female', 'Other'], required: true },
-  age: { type: Number, required: true }
+  dateOfBirth: { type: Date, required: true }
 }, { timestamps: true });
 
 // Hash the password before saving to the database (Updated for Mongoose 8+)

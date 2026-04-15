@@ -45,6 +45,10 @@ export const loginDoctor = async (req, res) => {
       return res.status(400).json({ message: "Invalid credentials." });
     }
 
+    if (!doctor.isApproved) {
+      return res.status(403).json({ message: "Your account is pending Admin approval. You cannot log in yet." });
+    }
+
     const token = jwt.sign(
       { id: doctor._id, role: doctor.role, email: doctor.email },
       process.env.JWT_SECRET,
