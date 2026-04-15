@@ -2,6 +2,7 @@ import Doctor from '../models/Doctor.js';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 
+
 // 1. REGISTER DOCTOR
 export const registerDoctor = async (req, res) => {
   try {
