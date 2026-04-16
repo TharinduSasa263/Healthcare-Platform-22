@@ -8,6 +8,7 @@ import Telemedicine from "./pages/Telemedicine";
 
 function App() {
   const [count, setCount] = useState(0)
+  
   return (
     <Routes>
       <Route path="/" element={<Navigate to="/login" replace />} />
