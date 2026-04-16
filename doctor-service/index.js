@@ -2,10 +2,14 @@ import express from 'express';
 import mongoose from 'mongoose';
 import dotenv from 'dotenv';
 import cors from 'cors';
-import authRoutes from './routes/authRoutes.js';
-import adminRoutes from './routes/adminRoutes.js';
 import { setServers } from "node:dns/promises";
 
+// Import Routes
+import authRoutes from './routes/authRoutes.js';
+import adminRoutes from './routes/adminRoutes.js';
+import doctorRoutes from './routes/doctorRoutes.js'; // 🆕 අලුතින් එකතු කළ අංශය
+
+// Resolve DNS issues
 setServers(["1.1.1.1", "8.8.8.8"]);
 
 dotenv.config();
@@ -16,9 +20,15 @@ const app = express();
 app.use(express.json());
 app.use(cors());
 
+// Health Check Endpoint
+app.get('/', (req, res) => {
+  res.send('Doctor Service is running...');
+});
+
 // 2. ROUTES MUST COME SECOND
 app.use('/api/auth', authRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/doctors', doctorRoutes); // 🆕 Doctors related routes
 
 const PORT = process.env.PORT || 5002;
 const MONGO_URI = process.env.MONGO_URI;
