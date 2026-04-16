@@ -1,54 +1,57 @@
 import React, { useEffect, useRef } from "react";
 
-const VideoConsultation = ({
-  roomName = "telemedicine-demo-room",
-  userName = "Patient Demo",
-}) => {
-  const jitsiContainerRef = useRef(null);
-  const jitsiApiRef = useRef(null);
+    const VideoConsultation = ({
+      roomName = "telemedicine-demo-room",
+      userName = "Patient Demo",
+    }) => {
+      const jitsiContainerRef = useRef(null);
+      const jitsiApiRef = useRef(null);
 
-  useEffect(() => {
-    //Prevent double initialization
-    if (jitsiApiRef.current) return;
+      useEffect(() => {
+      let api = null;
 
-    const loadJitsi = () => {
-      jitsiApiRef.current = new window.JitsiMeetExternalAPI("meet.jit.si", {
-        roomName,
-        parentNode: jitsiContainerRef.current,
-        width: "100%",
-        height: 600,
-        userInfo: {
-          displayName: userName,
-        },
-        configOverwrite: {
-          startWithAudioMuted: true,
-          startWithVideoMuted: false,
-          prejoinPageEnabled: false,
-        },
-        interfaceConfigOverwrite: {
-          SHOW_JITSI_WATERMARK: false,
-          SHOW_WATERMARK_FOR_GUESTS: false,
-        },
-      });
-    };
+      const loadJitsi = () => {
+        if (jitsiApiRef.current) return; // extra safety
 
-    if (!window.JitsiMeetExternalAPI) {
-      const script = document.createElement("script");
-      script.src = "https://meet.jit.si/external_api.js";
-      script.async = true;
-      script.onload = loadJitsi;
-      document.body.appendChild(script);
-    } else {
-      loadJitsi();
-    }
+        api = new window.JitsiMeetExternalAPI("meet.jit.si", {
+          roomName,
+          parentNode: jitsiContainerRef.current,
+          width: "100%",
+          height: 600,
+          userInfo: {
+            displayName: userName,
+          },
+          configOverwrite: {
+            startWithAudioMuted: true,
+            startWithVideoMuted: false,
+            prejoinPageEnabled: false,
+          },
+          interfaceConfigOverwrite: {
+            SHOW_JITSI_WATERMARK: false,
+            SHOW_WATERMARK_FOR_GUESTS: false,
+          },
+        });
 
-    return () => {
-      if (jitsiApiRef.current) {
-        jitsiApiRef.current.dispose();
-        jitsiApiRef.current = null;
+        jitsiApiRef.current = api;
+      };
+
+      if (!window.JitsiMeetExternalAPI) {
+        const script = document.createElement("script");
+        script.src = "https://meet.jit.si/external_api.js";
+        script.async = true;
+        script.onload = loadJitsi;
+        document.body.appendChild(script);
+      } else {
+        loadJitsi();
       }
-    };
-  }, [roomName, userName]);
+
+      return () => {
+        if (jitsiApiRef.current) {
+          jitsiApiRef.current.dispose();
+          jitsiApiRef.current = null;
+        }
+      };
+    }, [roomName]);
 
   return (
     <div className="bg-white rounded-xl shadow p-4">
