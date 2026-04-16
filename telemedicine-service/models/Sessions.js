@@ -1,14 +1,31 @@
 const mongoose = require("mongoose");
 
-const sessionSchema = new mongoose.Schema({
-  patientId: String,
-  doctorId: String,
-  date: String,
-  time: String,
-  status: {
-    type: String,
-    default: "scheduled",
+const sessionSchema = new mongoose.Schema(
+  {
+    patientId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    doctorId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
+    },
+    date: {
+      type: Date,
+      required: true,
+    },
+    status: {
+      type: String,
+      enum: ["pending", "confirmed", "completed", "cancelled"],
+      default: "pending",
+    },
+    meetingLink: {
+      type: String,
+    },
   },
-});
+  { timestamps: true }
+);
 
 module.exports = mongoose.model("Session", sessionSchema);

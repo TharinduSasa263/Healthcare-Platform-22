@@ -14,7 +14,7 @@ app.use(express.json());
 app.use("/api/telemedicine", telemedicineRoutes);
 
 const PORT = process.env.PORT || 5003;
-const MONGO_URI = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/telemedicine_db";
+const MONGO_URI = "mongodb+srv://pramiramherath:9999@cluster0.9irtztg.mongodb.net/health_db";
 
 mongoose
   .connect(MONGO_URI)
