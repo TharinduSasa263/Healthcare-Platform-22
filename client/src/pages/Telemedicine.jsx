@@ -3,6 +3,7 @@ import VideoConsultation from "./VideoConsultation";
 
 const Telemedicine = () => {
   const [sessions, setSessions] = useState([]);
+  const [doctors, setDoctors] = useState([]);
   const [formData, setFormData] = useState({
     patientId: "",
     doctorId: "",
@@ -10,7 +11,7 @@ const Telemedicine = () => {
     time: "",
   });
 
-  const API_BASE = "http://localhost:5000/api/telemedicine";
+  const API_BASE = "http://localhost:5003/api/telemedicine";
 
   // Fetch sessions
   const fetchSessions = async () => {
@@ -23,8 +24,22 @@ const Telemedicine = () => {
     }
   };
 
+  //fetch doctors
+  const fetchDoctors = async () => {
+    try {
+      const res = await fetch(
+        "http://localhost:5003/api/telemedicine/doctors"
+      );
+      const data = await res.json();
+      setDoctors(data);
+    } catch (err) {
+      console.error("Error fetching doctors:", err);
+    }
+  };
+
   useEffect(() => {
     fetchSessions();
+    fetchDoctors();
   }, []);
 
   // Handle input change
@@ -95,15 +110,20 @@ const Telemedicine = () => {
               className="w-full border border-gray-300 p-2 rounded-lg"
             />
 
-            <input
-              type="text"
+            <select
               name="doctorId"
-              placeholder="Doctor ID"
               value={formData.doctorId}
               onChange={handleChange}
               required
               className="w-full border border-gray-300 p-2 rounded-lg"
-            />
+            >
+              <option value="">Select Doctor</option>
+              {doctors.map((doctor) => (
+                <option key={doctor._id} value={doctor._id}>
+                  {doctor.fullName} ({doctor.specialization})
+                </option>
+              ))}
+            </select>
 
             <input
               type="date"
