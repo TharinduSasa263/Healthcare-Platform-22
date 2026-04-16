@@ -19,7 +19,7 @@ const Login = ({ onSwitchToRegister }) => {
     if (formData.email === 'admin@gmail.com' && formData.password === 'admin123') {
       localStorage.setItem('token', 'admin-dummy-token');
       localStorage.setItem('user', JSON.stringify({ role: 'Admin', email: formData.email }));
-      navigate('/admin-usermanagement');
+      navigate('/admin-maindashboard');
       return;
     }
 
