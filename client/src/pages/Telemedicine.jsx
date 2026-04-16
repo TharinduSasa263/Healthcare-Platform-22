@@ -3,6 +3,7 @@ import VideoConsultation from "./VideoConsultation";
 
 const Telemedicine = () => {
   const [sessions, setSessions] = useState([]);
+  const [selectedSession, setSelectedSession] = useState(null);
 
   const [doctors, setDoctors] = useState([]);
   const getDoctor = (id) =>
@@ -235,7 +236,8 @@ const Telemedicine = () => {
                 return (
                   <div
                     key={s._id}
-                    className="border p-4 rounded-lg flex justify-between items-center"
+                    onClick={() => setSelectedSession(s)}
+                    className="border p-4 rounded-lg flex justify-between items-center cursor-pointer hover:bg-gray-50 transition"
                   >
                     <div>
                       <p className="text-sm text-gray-600">
@@ -264,10 +266,17 @@ const Telemedicine = () => {
 
       {/* Video Consultation */}
       <div className="max-w-6xl mx-auto mt-10">
-          <VideoConsultation
-            roomName="session-12345"
-            userName="Patient John Doe"
-          />
+          {!selectedSession && (
+            <div className="max-w-6xl mx-auto mt-10 text-center text-gray-500">
+              Select a session to start video consultation
+            </div>
+          )}
+          {selectedSession && (
+            <VideoConsultation
+              roomName={`session-${selectedSession._id}`}
+              userName={loggedUser?.fullName || "User"}
+            />
+          )}
         </div>
     </div>
   );
