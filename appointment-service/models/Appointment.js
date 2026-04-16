@@ -1,0 +1,20 @@
+import mongoose from 'mongoose';
+
+const appointmentSchema = new mongoose.Schema({
+  patientId: { type: String, required: true },
+  patientName: { type: String, required: true }, 
+  doctorId: { type: String, required: true },
+  doctorName: { type: String, required: true },
+  
+  date: { type: String, required: true }, // Format: YYYY-MM-DD
+  timeSlot: { type: String, required: true }, // e.g., "10:00 AM"
+  
+  // Lifecycle Tracking
+  status: { 
+    type: String, 
+    enum: ['Pending', 'Accepted', 'Declined', 'Paid', 'Completed'], 
+    default: 'Pending' 
+  }
+}, { timestamps: true });
+
+export default mongoose.model('Appointment', appointmentSchema);
