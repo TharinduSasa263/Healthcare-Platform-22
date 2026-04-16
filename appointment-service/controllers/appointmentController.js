@@ -1,0 +1,102 @@
+import Appointment from '../models/Appointment.js';
+
+// 1. The Slot Availability Check
+// GET /api/appointments/slots?doctorId=123&date=2026-04-20
+export const getAvailableSlots = async (req, res) => {
+  try {
+    const { doctorId, date } = req.query;
+
+    // all possible slots for a day (can be dynamic based on doctor's working hours)
+    const allSlots = [
+      "09:00 AM", "09:30 AM", "10:00 AM", "10:30 AM", 
+      "11:00 AM", "11:30 AM", "12:00 PM", "04:00 PM", 
+      "04:30 PM", "05:00 PM"
+    ];
+
+    
+    const bookedAppointments = await Appointment.find({
+      doctorId,
+      date,
+      status: { $ne: 'Declined' } 
+    });
+
+    const bookedSlots = bookedAppointments.map(appt => appt.timeSlot);
+
+    // Available Slots = All Slots - Booked Slots
+    const availableSlots = allSlots.filter(slot => !bookedSlots.includes(slot));
+
+    res.status(200).json({ date, availableSlots });
+  } catch (error) {
+    res.status(500).json({ message: 'Error fetching slots', error: error.message });
+  }
+};
+
+// 2. The Booking Flow & Collision Check
+// POST /api/appointments/book
+export const bookAppointment = async (req, res) => {
+  try {
+    const { patientId, patientName, doctorId, doctorName, date, timeSlot } = req.body;
+
+    // Collision Check: Check if the slot is already booked
+    const existingAppointment = await Appointment.findOne({
+      doctorId,
+      date,
+      timeSlot,
+      status: { $ne: 'Declined' }
+    });
+
+    if (existingAppointment) {
+      return res.status(400).json({ message: 'Sorry, this slot is already taken!' });
+    }
+
+    // If available, create the appointment
+    const newAppointment = await Appointment.create({
+      patientId, patientName, doctorId, doctorName, date, timeSlot
+    });
+
+    res.status(201).json({ message: 'Appointment booked successfully', appointment: newAppointment });
+  } catch (error) {
+    res.status(500).json({ message: 'Error booking appointment', error: error.message });
+  }
+};
+
+// 3. The Doctor's "To-Do List" 
+// GET /api/appointments/doctor/:doctorId
+export const getDoctorAppointments = async (req, res) => {
+  try {
+    const { doctorId } = req.params;
+    const appointments = await Appointment.find({ doctorId }).sort({ date: 1, timeSlot: 1 });
+    
+    res.status(200).json(appointments);
+  } catch (error) {
+    res.status(500).json({ message: 'Error fetching appointments', error: error.message });
+  }
+};
+
+// 4. The Status Update Mechanism
+// PUT /api/appointments/:id/status
+export const updateAppointmentStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body; // 'Accepted', 'Declined', 'Completed' etc.
+
+    const validStatuses = ['Pending', 'Accepted', 'Declined', 'Paid', 'Completed'];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({ message: 'Invalid status' });
+    }
+
+    const updatedAppointment = await Appointment.findByIdAndUpdate(
+      id,
+      { status },
+      { new: true }
+    );
+
+    if (!updatedAppointment) {
+      return res.status(404).json({ message: 'Appointment not found' });
+    }
+
+    res.status(200).json({ message: `Appointment ${status}`, appointment: updatedAppointment });
+  } catch (error) {
+    res.status(500).json({ message: 'Error updating status', error: error.message });
+  }
+};
