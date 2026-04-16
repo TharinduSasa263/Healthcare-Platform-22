@@ -1,8 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from "react-router-dom";
 
 const UserManagement = () => {
-  const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('pending'); // 'pending', 'doctors', 'patients'
   
   const [pendingDoctors, setPendingDoctors] = useState([]);
@@ -232,16 +230,7 @@ const UserManagement = () => {
   return (
     <div className="min-h-screen bg-gray-100 p-8">
       <div className="max-w-6xl mx-auto">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-3xl font-bold text-gray-800">Admin Dashboard</h1>
-          <button
-            type="button"
-            onClick={() => navigate("/telemedicine")}
-            className="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition"
-          >
-            Go to Telemedicine
-          </button>
-        </div>
+        <h1 className="text-3xl font-bold text-gray-800 mb-6">Admin Dashboard</h1>
 
         {renderTabNavigation()}
 
