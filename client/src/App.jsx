@@ -6,7 +6,7 @@ import Register from './pages/Register'
 import Telemedicine from "./pages/Telemedicine";
 import UserManagement from './pages/Admin/UserManagement'
 import MainDashboard from './components/MainDashboard'
-
+import SymptomChecker from './components/SymptomChecker'
 
 function App() {
   
@@ -18,6 +18,7 @@ function App() {
       <Route path='/admin-maindashboard' element={<MainDashboard />} />
       <Route path='/admin-usermanagement' element={<UserManagement />} />
       <Route path="/telemedicine" element={<Telemedicine />} />
+      <Route path="/symptom-checker" element={<SymptomChecker />} />
     </Routes>
   )
 }
