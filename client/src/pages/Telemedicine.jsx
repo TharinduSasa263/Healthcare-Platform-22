@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import VideoConsultation from "./VideoConsultation";
 
 const Telemedicine = () => {
   const [sessions, setSessions] = useState([]);
@@ -77,7 +78,7 @@ const Telemedicine = () => {
       <div className="grid lg:grid-cols-2 gap-8 max-w-6xl mx-auto">
 
         {/* Create Session Form */}
-        <div className="bg-white p-6 rounded-xl shadow border">
+        <div className="bg-white p-6 rounded-xl shadow">
           <h2 className="text-xl font-semibold text-[#0f2d52] mb-4">
             Book Appointment
           </h2>
@@ -91,7 +92,7 @@ const Telemedicine = () => {
               value={formData.patientId}
               onChange={handleChange}
               required
-              className="w-full border p-2 rounded-lg"
+              className="w-full border border-gray-300 p-2 rounded-lg"
             />
 
             <input
@@ -101,7 +102,7 @@ const Telemedicine = () => {
               value={formData.doctorId}
               onChange={handleChange}
               required
-              className="w-full border p-2 rounded-lg"
+              className="w-full border border-gray-300 p-2 rounded-lg"
             />
 
             <input
@@ -110,7 +111,7 @@ const Telemedicine = () => {
               value={formData.date}
               onChange={handleChange}
               required
-              className="w-full border p-2 rounded-lg"
+              className="w-full border border-gray-300 p-2 rounded-lg"
             />
 
             <input
@@ -119,7 +120,7 @@ const Telemedicine = () => {
               value={formData.time}
               onChange={handleChange}
               required
-              className="w-full border p-2 rounded-lg"
+              className="w-full border border-gray-300 p-2 rounded-lg"
             />
 
             <button
@@ -132,7 +133,7 @@ const Telemedicine = () => {
         </div>
 
         {/* Sessions List */}
-        <div className="bg-white p-6 rounded-xl shadow border">
+        <div className="bg-white p-6 rounded-xl shadow">
           <h2 className="text-xl font-semibold text-[#0f2d52] mb-4">
             Scheduled Sessions
           </h2>
@@ -166,8 +167,15 @@ const Telemedicine = () => {
             </div>
           )}
         </div>
-
       </div>
+
+      {/* Video Consultation */}
+      <div className="max-w-6xl mx-auto mt-10">
+          <VideoConsultation
+            roomName="session-12345"
+            userName="Patient John Doe"
+          />
+        </div>
     </div>
   );
 };
