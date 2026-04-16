@@ -1,21 +1,22 @@
 const Session = require("../models/Sessions");
 const axios = require("axios");
 
-//Create a new telemedicine session (appointment)
+//Create a new telemedicine session
 exports.createSession = async (req, res) => {
   try {
     const {
       patientId,
       doctorId,
       date,
+      time,
       meetingLink,
       status,
     } = req.body;
 
-    // Basic validation
-    if (!patientId || !doctorId || !date) {
+    //validations
+    if (!patientId || !doctorId || !date || !time) {
       return res.status(400).json({
-        message: "patientId, doctorId, and date are required",
+        message: "patientId, doctorId, date, and time are required",
       });
     }
 
@@ -23,30 +24,33 @@ exports.createSession = async (req, res) => {
       patientId,
       doctorId,
       date,
-      meetingLink,
-      status, // optional (defaults to 'pending')
+      time,                          
+      meetingLink: meetingLink || "",
+      status: status || "pending",
     });
 
     const savedSession = await newSession.save();
 
     res.status(201).json(savedSession);
   } catch (err) {
+    console.error("Create session error:", err);
     res.status(500).json({ message: err.message });
   }
 };
 
-//Get all sessions (appointments)
+// Get all sessions (appointments)
 exports.getSessions = async (req, res) => {
   try {
-    const sessions = await Session.find();
-    res.status(200).json(sessions);
+    const sessions = await Session.find().sort({ date: 1 });
+
+    res.status(200).json({ sessions });
   } catch (err) {
+    console.error("Get sessions error:", err);
     res.status(500).json({ message: err.message });
   }
 };
 
-
-//Get sessions by patient ID
+// Get sessions by patient ID
 exports.getSessionsByPatientId = async (req, res) => {
   try {
     const { patientId } = req.params;
@@ -58,15 +62,18 @@ exports.getSessionsByPatientId = async (req, res) => {
     }
 
     const sessions = await Session.find({ patientId })
-      .sort({ date: 1 }); // upcoming first
+      .populate("doctorId", "fullName specialization")
+      .sort({ date: 1 });
 
-    res.status(200).json(sessions);
+    //keep response consistent
+    res.status(200).json({ sessions });
   } catch (err) {
+    console.error("Get sessions by patient error:", err);
     res.status(500).json({ message: err.message });
   }
 };
 
-//get doctors
+// Get doctors
 exports.getDoctors = async (req, res) => {
   try {
     const response = await axios.get(
@@ -77,5 +84,19 @@ exports.getDoctors = async (req, res) => {
   } catch (err) {
     console.error("Doctor service error:", err.message);
     res.status(500).json({ message: "Failed to fetch doctors" });
+  }
+};
+
+//get patients
+exports.getPatients = async (req, res) => {
+  try {
+    const response = await axios.get(
+      "http://localhost:5001/api/admin/all-patients"
+    );
+
+    res.status(200).json(response.data);
+  } catch (err) {
+    console.error("Patient service error:", err.message);
+    res.status(500).json({ message: "Failed to fetch patients" });
   }
 };
