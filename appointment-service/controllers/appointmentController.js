@@ -1,4 +1,19 @@
 import Appointment from '../models/Appointment.js';
+import axios from 'axios';
+
+// Helper function to call the Notification Service
+const sendNotification = async (email, subject, message) => {
+  try {
+    await axios.post('http://localhost:5008/api/notifications/send-email', {
+      to: email,
+      subject: subject,
+      message: message
+    });
+    console.log(`📧 Confirmation email sent to ${email}`);
+  } catch (error) {
+    console.error("❌ Notification Service error:", error.response?.data || error.message);
+  }
+};
 
 // 1. The Slot Availability Check
 // GET /api/appointments/slots?doctorId=123&date=2026-04-20
@@ -35,7 +50,7 @@ export const getAvailableSlots = async (req, res) => {
 // POST /api/appointments/book
 export const bookAppointment = async (req, res) => {
   try {
-    const { patientId, patientName, doctorId, doctorName, date, timeSlot } = req.body;
+    const { patientId, patientName, patientEmail, doctorId, doctorName, date, timeSlot, consultationFee } = req.body;
 
     // Collision Check: Check if the slot is already booked
     const existingAppointment = await Appointment.findOne({
@@ -51,8 +66,15 @@ export const bookAppointment = async (req, res) => {
 
     // If available, create the appointment
     const newAppointment = await Appointment.create({
-      patientId, patientName, doctorId, doctorName, date, timeSlot
+      patientId, patientName, patientEmail, doctorId, doctorName, date, timeSlot, consultationFee: consultationFee || 1500
     });
+
+    // Send confirmation email to patient
+    await sendNotification(
+      patientEmail,
+      'Appointment Booking Confirmation',
+      `Dear ${patientName},\n\nThank you for booking an appointment with Dr. ${doctorName} on ${date} at ${timeSlot}.\n\nWe will notify you once the doctor approves your appointment.\n\nConsultation Fee: Rs. ${consultationFee || 1500}\n\nBest regards,\nHealthcare Platform Team`
+    );
 
     res.status(201).json({ message: 'Appointment booked successfully', appointment: newAppointment });
   } catch (error) {

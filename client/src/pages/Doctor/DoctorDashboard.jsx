@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
+import axios from 'axios'; // Import Axios for the Notification Service
 import { getDoctorAppointments, updateAppointmentStatus } from '../../api/appointmentService';
 
 const DoctorDashboard = () => {
   const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
   const doctorId = storedUser.id || storedUser._id;
+  const doctorName = storedUser.fullName || "Doctor";
   
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -27,12 +29,45 @@ const DoctorDashboard = () => {
 
   const handleStatusUpdate = async (id, newStatus) => {
     try {
+      // 1. Find the appointment object locally to get patient details
+      const appt = appointments.find(a => a._id === id);
+      if (!appt) return;
+
+      // 2. Update status in the Appointment Service database
       await updateAppointmentStatus(id, newStatus);
-      // Update local state without refetching fully
+
+      // 3. TRIGGER NOTIFICATION (Handshake to Port 5008)
+      try {
+        let emailSubject = "";
+        let emailMessage = "";
+
+        if (newStatus === 'Accepted') {
+          emailSubject = "Appointment Confirmed! ✅";
+          emailMessage = `Dear ${appt.patientName},\n\nGreat news! Dr. ${doctorName} has accepted your appointment request for ${appt.date} at ${appt.timeSlot}.\n\nPlease ensure you are available at the scheduled time.\n\nThank you!`;
+        } else if (newStatus === 'Declined') {
+          emailSubject = "Appointment Update: Declined ❌";
+          emailMessage = `Dear ${appt.patientName},\n\nWe regret to inform you that Dr. ${doctorName} is unavailable for the requested slot on ${appt.date} at ${appt.timeSlot}.\n\nYour appointment has been declined. Please try booking another time slot.\n\nApologies for any inconvenience.`;
+        }
+
+        if (newStatus === 'Accepted' || newStatus === 'Declined') {
+          await axios.post('http://localhost:5008/api/notifications/send-email', {
+            to: appt.patientEmail, // Make sure your appointment object has patientEmail!
+            subject: emailSubject,
+            message: emailMessage
+          });
+          console.log(`📧 Notification sent to ${appt.patientEmail} for ${newStatus} status.`);
+        }
+      } catch (notifErr) {
+        console.error("❌ Notification Service error:", notifErr.message);
+      }
+
+      // 4. Update local UI state
       setAppointments(appointments.map(app => 
         app._id === id ? { ...app, status: newStatus } : app
       ));
+
     } catch (err) {
+      console.error(err);
       alert('Failed to update status. Please try again.');
     }
   };
@@ -46,10 +81,8 @@ const DoctorDashboard = () => {
     }
   };
 
-  // Group appointments into Today / Upcoming (simplified)
   const todayDate = new Date().toISOString().split('T')[0];
   const todaysAppointments = appointments.filter(a => a.date === todayDate);
-  const upcomingAppointments = appointments.filter(a => a.date !== todayDate && new Date(a.date) > new Date(todayDate));
 
   return (
     <div className="max-w-7xl mx-auto px-4 py-8">

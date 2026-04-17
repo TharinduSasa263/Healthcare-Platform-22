@@ -45,23 +45,28 @@ const ModuleTile = ({ title, description, badgeText, badgeColor, path, icon, nav
 
 const MainDashboard = () => {
   const navigate = useNavigate();
-  const [stats, setStats] = useState({ doctors: 0, patients: 0, pending: 0 });
+  const [stats, setStats] = useState({ doctors: 0, patients: 0, pending: 0, pendingPayments: 0 });
 
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const [docRes, patRes, pendRes] = await Promise.all([
+        const [docRes, patRes, pendRes, payRes] = await Promise.all([
           fetch('http://localhost:5002/api/admin/all-doctors'),
           fetch('http://localhost:5001/api/admin/all-patients'),
           fetch('http://localhost:5002/api/admin/unapproved-doctors'),
+          fetch('http://localhost:5009/api/payments/admin/pending', {
+            headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+          }),
         ]);
-        const [docs, pats, pend] = await Promise.all([
-          docRes.json(), patRes.json(), pendRes.json(),
+        const [docs, pats, pend, payments] = await Promise.all([
+          docRes.json(), patRes.json(), pendRes.json(), 
+          payRes.ok ? payRes.json() : { payments: [] },
         ]);
         setStats({
           doctors: Array.isArray(docs) ? docs.filter(d => d.isApproved).length : 0,
           patients: Array.isArray(pats) ? pats.length : 0,
           pending: Array.isArray(pend) ? pend.length : 0,
+          pendingPayments: Array.isArray(payments.payments) ? payments.payments.filter(p => p.status === 'Pending').length : 0,
         });
       } catch (_) { /* silently fail – show zeros */ }
     };
@@ -80,6 +85,20 @@ const MainDashboard = () => {
           <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
           <circle cx="9" cy="7" r="4" />
           <path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+      ),
+    },
+    {
+      title: 'Payment Management',
+      description: 'Review patient payments, approve/reject bank transfers, and manage payment records.',
+      path: '/admin-payments',
+      badgeText: stats.pendingPayments > 0 ? `${stats.pendingPayments} pending` : null,
+      badgeColor: 'bg-red-100 text-red-700',
+      icon: (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
+          <path d="M1 10h22" />
+          <circle cx="6" cy="15" r="1" />
         </svg>
       ),
     },
@@ -133,7 +152,7 @@ const MainDashboard = () => {
       </div>
 
       {/* Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-4 gap-5 mb-8">
         <StatCard
           label="Approved Doctors"
           value={stats.doctors}
@@ -168,6 +187,18 @@ const MainDashboard = () => {
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
               <circle cx="12" cy="12" r="10" />
               <polyline points="12 6 12 12 16 14" />
+            </svg>
+          }
+        />
+        <StatCard
+          label="Pending Payments"
+          value={stats.pendingPayments}
+          sub={stats.pendingPayments > 0 ? 'Awaiting verification' : 'All verified'}
+          accent={stats.pendingPayments > 0 ? 'bg-red-50 text-red-600' : 'bg-gray-50 text-gray-400'}
+          icon={
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
+              <path d="M1 10h22" />
             </svg>
           }
         />
