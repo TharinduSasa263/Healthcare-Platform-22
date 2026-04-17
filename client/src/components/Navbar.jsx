@@ -38,6 +38,9 @@ const Navbar = () => {
                     <Link to="/find-doctor" className={`px-3 py-2 rounded-md text-sm font-medium transition-colors duration-200 ${isActive('/find-doctor')}`}>
                       Find Doctor
                     </Link>
+                    <Link to="/symptom-checker" className={`px-3 py-2 rounded-md text-sm font-medium transition-colors duration-200 ${isActive('/symptom-checker')}`}>
+                      Ask AI
+                    </Link>
                   </>
                 )}
 
