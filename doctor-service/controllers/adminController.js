@@ -1,35 +1,52 @@
 import Doctor from '../models/Doctor.js';
+import axios from 'axios';
+
+
+
+// Helper function to call the Notification Service
+const sendNotification = async (email, subject, message) => {
+  try {
+    await axios.post('http://localhost:5008/api/notifications/send-email', {
+      // CHANGE THESE TO MATCH YOUR NOTIFICATION SERVICE:
+      to: email,      // Changed from recipientEmail to to
+      subject: subject,
+      message: message // Changed from content to message
+    });
+    console.log(`📧 Notification sent to ${email}`);
+  } catch (error) {
+    console.error("❌ Notification Service error:", error.response?.data || error.message);
+  }
+};
 
 export const approveDoctor = async (req, res) => {
   try {
-    // 1. Get the doctor's ID from the URL
     const doctorId = req.params.id;
 
-    // 2. Find the doctor and update their isApproved status to true
     const updatedDoctor = await Doctor.findByIdAndUpdate(
       doctorId,
       { isApproved: true },
-      { returnDocument: 'after' }// This tells Mongoose to return the updated doctor data
+      { new: true } // 'new: true' is the modern way to return updated doc
     );
 
-    // 3. If the doctor doesn't exist, return a 404 error
     if (!updatedDoctor) {
       return res.status(404).json({ message: "Doctor not found." });
     }
 
-    // 4. Send success response
+    // --- TRIGGER NOTIFICATION ---
+    await sendNotification(
+      updatedDoctor.email, 
+      "Registration Approved! ✅", 
+      `Hi Dr. ${updatedDoctor.fullName}, your registration has been approved. You can now login to your dashboard and start accepting appointments.`
+    );
+
     res.status(200).json({
-      message: "Doctor approved successfully.",
-      doctor: {
-        id: updatedDoctor._id,
-        fullName: updatedDoctor.fullName,
-        isApproved: updatedDoctor.isApproved
-      }
+      message: "Doctor approved successfully and notified.",
+      doctor: { id: updatedDoctor._id, isApproved: updatedDoctor.isApproved }
     });
 
   } catch (error) {
     console.error("💥 ADMIN ERROR:", error);
-    res.status(500).json({ message: "Server error while approving doctor", error: error.message });
+    res.status(500).json({ message: "Server error", error: error.message });
   }
 };
 // GET ALL UNAPPROVED DOCTORS
@@ -48,16 +65,29 @@ export const getUnapprovedDoctors = async (req, res) => {
 export const rejectDoctor = async (req, res) => {
   try {
     const doctorId = req.params.id;
-    const deletedDoctor = await Doctor.findByIdAndDelete(doctorId);
-
-    if (!deletedDoctor) {
+    
+    // Find doctor before deleting to get their email address
+    const doctor = await Doctor.findById(doctorId);
+    if (!doctor) {
       return res.status(404).json({ message: "Doctor not found." });
     }
 
-    res.status(200).json({ message: "Doctor registration rejected and deleted." });
+    const doctorEmail = doctor.email;
+    const doctorName = doctor.fullName;
+
+    await Doctor.findByIdAndDelete(doctorId);
+
+    // --- TRIGGER NOTIFICATION ---
+    await sendNotification(
+      doctorEmail, 
+      "Update on your Registration ❌", 
+      `Dear ${doctorName}, unfortunately, your registration was not approved at this time. Please contact support for more details.`
+    );
+
+    res.status(200).json({ message: "Doctor registration rejected and notified." });
   } catch (error) {
     console.error("💥 ERROR REJECTING DOCTOR:", error);
-    res.status(500).json({ message: "Server error while rejecting doctor", error: error.message });
+    res.status(500).json({ message: "Server error", error: error.message });
   }
 };
 

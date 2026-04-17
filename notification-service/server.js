@@ -34,5 +34,5 @@ app.post('/api/notifications/send-email', (req, res) => {
     });
 });
 
-const PORT = process.env.PORT || 5001;
+const PORT = process.env.PORT || 5008;
 app.listen(PORT, () => console.log(`HealthCare Notification Service running on port ${PORT}`));
