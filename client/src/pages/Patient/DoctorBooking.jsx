@@ -1,15 +1,17 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import axios from 'axios'; // Added for Notification Service
 import { getDoctorProfile } from '../../api/doctorService';
 import { getAvailableSlots, bookAppointment } from '../../api/appointmentService';
 
 const DoctorBooking = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  
   // Fetch patient data from localStorage Auth session
   const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
   const patientData = { 
-    id: storedUser._id || storedUser.email || 'guest_123', // fallback for testing
+    id: storedUser._id || storedUser.email || 'guest_123', 
     name: storedUser.fullName || 'Guest Patient' 
   };
   
@@ -58,15 +60,34 @@ const DoctorBooking = () => {
     if (!selectedSlot) return;
     
     setBookingStatus({ loading: true, success: false, error: null });
+    
     try {
+      // 1. Create the appointment record in Appointment Service
       await bookAppointment({
         patientId: patientData.id,
         patientName: patientData.name,
+        patientEmail: storedUser.email || 'patient@healthcare.com',
         doctorId: doctor._id,
         doctorName: doctor.fullName || doctor.name || 'Doctor',
         date: selectedDate,
-        timeSlot: selectedSlot
+        timeSlot: selectedSlot,
+        consultationFee: doctor.consultationFee || 1500
       });
+
+      // 2. TRIGGER NOTIFICATION (Handshake to Port 5008)
+      try {
+        await axios.post('http://localhost:5008/api/notifications/send-email', {
+          to: storedUser.email, 
+          subject: "Appointment Booking Initiated",
+          message: `Hi ${patientData.name},\n\nYour appointment request for Dr. ${doctor.fullName || 'the doctor'} on ${selectedDate} at ${selectedSlot} has been successfully placed.\n\nPlease wait for the doctor to approve your request. We will notify you once it's confirmed.\n\nBest regards,\nHealthCare Team`
+        });
+        console.log("📧 Success: Notification request sent to Port 5008");
+      } catch (notifError) {
+        // Log notification failure but don't break the user's booking success UI
+        console.error("❌ Notification Error:", notifError.response?.data || notifError.message);
+      }
+
+      // 3. Update UI state
       setBookingStatus({ loading: false, success: true, error: null });
       
       // Refresh slots
@@ -97,12 +118,12 @@ const DoctorBooking = () => {
       </button>
 
       {bookingStatus.success && (
-        <div className="bg-green-50 border-l-4 border-green-500 p-6 rounded-r-lg mb-8 shadow-sm">
+        <div className="bg-green-50 border-l-4 border-green-500 p-6 rounded-r-lg mb-8 shadow-sm animate-pulse">
           <div className="flex items-center gap-3 text-green-800">
             <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" /></svg>
             <h3 className="font-bold text-lg">Appointment Confirmed!</h3>
           </div>
-          <p className="mt-2 text-green-700 ml-9">Your booking is pending doctor's approval. We'll notify you soon.</p>
+          <p className="mt-2 text-green-700 ml-9">Check your email for confirmation. Your booking is pending doctor's approval.</p>
         </div>
       )}
 
@@ -138,7 +159,7 @@ const DoctorBooking = () => {
           <label className="block text-sm font-medium text-slate-700 mb-2">Choose Date</label>
           <input 
             type="date" 
-            min={new Date().toISOString().split('T')[0]} // Cannot pick past dates
+            min={new Date().toISOString().split('T')[0]} 
             value={selectedDate}
             onChange={(e) => setSelectedDate(e.target.value)}
             className="w-full md:w-64 px-4 py-3 border border-slate-300 rounded-xl shadow-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-slate-900"

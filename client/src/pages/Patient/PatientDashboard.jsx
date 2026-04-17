@@ -6,6 +6,8 @@ import {
   updatePatientAppointment,
   getAvailableSlots 
 } from '../../api/appointmentService';
+import { createPaymentCheckout } from '../../api/paymentService';
+import PaymentModal from '../../components/PaymentModal';
 
 const PatientDashboard = () => {
   const navigate = useNavigate();
@@ -15,6 +17,9 @@ const PatientDashboard = () => {
   
   // Reschedule state
   const [rescheduleData, setRescheduleData] = useState({ activeId: null, date: '', slots: [], selectedSlot: '', loadingSlots: false });
+  
+  // Payment Modal state
+  const [paymentModal, setPaymentModal] = useState({ isOpen: false, appointment: null });
 
   // Get user from auth
   const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
@@ -92,6 +97,34 @@ const PatientDashboard = () => {
     }
   };
 
+  const handlePayment = (appt) => {
+    setPaymentModal({ isOpen: true, appointment: appt });
+  };
+
+  const handlePaymentSuccess = () => {
+    fetchMyAppointments();
+  };
+
+  const isAppointmentToday = (appointmentDate) => {
+    const today = new Date().toISOString().split('T')[0];
+    return appointmentDate === today;
+  };
+
+  const handleVideoCall = (appt) => {
+    if (appt.status === 'Paid' || appt.status === 'Completed') {
+      // Create a unique room name based on appointment ID and date
+      const roomName = `appointment-${appt._id}`;
+      navigate('/video-consultation', { 
+        state: { 
+          roomName, 
+          appointment: appt,
+          doctorName: appt.doctorName,
+          patientName: appt.patientName
+        } 
+      });
+    }
+  };
+
   if (loading) return <div className="flex justify-center py-20"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div></div>;
 
   return (
@@ -156,26 +189,67 @@ const PatientDashboard = () => {
                 </div>
 
                 {/* Status & Actions Block */}
-                <div className="flex items-center gap-4">
-                  <span className={`px-3 py-1 rounded-full text-xs font-bold ${
-                    appt.status === 'Accepted' ? 'bg-green-100 text-green-800' :
-                    appt.status === 'Declined' ? 'bg-red-100 text-red-800' :
-                    'bg-yellow-100 text-yellow-800'
-                  }`}>
-                    {appt.status.toUpperCase()}
-                  </span>
+                <div className="flex flex-col items-end gap-4">
+                  <div className="flex items-center gap-3">
+                    <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                      appt.status === 'Accepted' ? 'bg-green-100 text-green-800' :
+                      appt.status === 'Declined' ? 'bg-red-100 text-red-800' :
+                      'bg-yellow-100 text-yellow-800'
+                    }`}>
+                      {appt.status.toUpperCase()}
+                    </span>
+                    
+                    {/* Patients can only edit/cancel if it's not already completed/declined */}
+                    {appt.status !== 'Completed' && appt.status !== 'Declined' && (
+                      <div className="flex gap-2">
+                         <button onClick={() => handleRescheduleClick(appt)} className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium hover:bg-slate-50 text-slate-700 transition">
+                           Reschedule
+                         </button>
+                         <button onClick={() => handleCancelClick(appt._id)} className="px-4 py-2 bg-red-50 text-red-600 border border-red-100 rounded-lg text-sm font-medium hover:bg-red-100 transition">
+                           Cancel
+                         </button>
+                      </div>
+                    )}
+                  </div>
                   
-                  {/* Patients can only edit/cancel if it's not already completed/declined */}
-                  {appt.status !== 'Completed' && appt.status !== 'Declined' && (
-                    <div className="flex gap-2">
-                       <button onClick={() => handleRescheduleClick(appt)} className="px-4 py-2 border border-slate-300 rounded-lg text-sm font-medium hover:bg-slate-50 text-slate-700 transition">
-                         Reschedule
-                       </button>
-                       <button onClick={() => handleCancelClick(appt._id)} className="px-4 py-2 bg-red-50 text-red-600 border border-red-100 rounded-lg text-sm font-medium hover:bg-red-100 transition">
-                         Cancel
-                       </button>
-                    </div>
-                  )}
+                  {/* Consultation Fee */}
+                  <div className="text-right mb-2">
+                    <p className="text-sm text-slate-500">Consultation Fee</p>
+                    <p className="text-lg font-bold text-blue-600">Rs. {appt.consultationFee || 1500}</p>
+                  </div>
+
+                  {/* Payment & Video Call Buttons */}
+                  <div className="flex gap-3 w-full">
+                    {/* Payment Button - only show if not already paid or completed */}
+                    {appt.status !== 'Completed' && appt.status !== 'Paid' && (
+                      <button 
+                        onClick={() => handlePayment(appt)}
+                        className="flex-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-medium rounded-lg transition shadow-sm flex items-center justify-center gap-2"
+                      >
+                        <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        Make Payment
+                      </button>
+                    )}
+                    
+                    {/* Video Call Button - only enable after payment and on appointment date */}
+                    <button 
+                      onClick={() => handleVideoCall(appt)}
+                      disabled={appt.status !== 'Paid' && appt.status !== 'Completed'}
+                      className={`flex-1 px-4 py-2 font-medium rounded-lg transition shadow-sm flex items-center justify-center gap-2 ${
+                        appt.status === 'Paid' || appt.status === 'Completed'
+                          ? 'bg-blue-600 hover:bg-blue-700 text-white cursor-pointer'
+                          : 'bg-gray-300 text-gray-500 cursor-not-allowed'
+                      }`}
+                      title={isAppointmentToday(appt.date) ? 'Join video consultation' : 'Available on appointment date'}
+                    >
+                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                      </svg>
+                      {isAppointmentToday(appt.date) ? 'Join Video Call' : 'Video Call'}
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -232,6 +306,14 @@ const PatientDashboard = () => {
           ))}
         </div>
       )}
+      
+      {/* Payment Modal */}
+      <PaymentModal 
+        appointment={paymentModal.appointment}
+        isOpen={paymentModal.isOpen}
+        onClose={() => setPaymentModal({ isOpen: false, appointment: null })}
+        onPaymentSuccess={handlePaymentSuccess}
+      />
     </div>
   );
 };
