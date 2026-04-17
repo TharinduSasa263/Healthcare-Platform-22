@@ -130,33 +130,6 @@ const Telemedicine = () => {
 
   return (
     <div className="min-h-screen bg-gray-100">
-
-      {/* Navbar */}
-      <nav className="bg-[#0f2d52] text-white px-6 py-4 flex justify-between items-center shadow-md">
-        
-        {/* Left side - App name */}
-        <div className="text-lg font-semibold">
-          Telemedicine System
-        </div>
-
-        {/* Right side - User Profile */}
-        <div className="flex items-center gap-3">
-          <div className="text-right leading-tight">
-            <p className="text-sm font-medium">
-              {loggedUser?.fullName || "Guest User"}
-            </p>
-            <p className="text-xs text-gray-300 capitalize">
-              {loggedUser?.role || "Unknown Role"}
-            </p>
-          </div>
-
-          {/* Avatar circle */}
-          <div className="w-10 h-10 rounded-full bg-white text-[#0f2d52] flex items-center justify-center font-bold uppercase">
-            {loggedUser?.fullName?.charAt(0) || "G"}
-          </div>
-        </div>
-      </nav>
-
       {/* Header */}
       <div className="text-center mb-10 mt-6">
         <h1 className="text-3xl font-semibold text-[#0f2d52]">

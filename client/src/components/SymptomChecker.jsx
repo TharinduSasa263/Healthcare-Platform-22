@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
+import { Stethoscope } from "lucide-react";
 import axios from 'axios';
 
 const SymptomChecker = () => {
   const [symptoms, setSymptoms] = useState('');
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [lastSubmitted, setLastSubmitted] = useState('');
 
   const loggedUser = JSON.parse(localStorage.getItem("user") || "{}");
 
@@ -15,14 +17,13 @@ const SymptomChecker = () => {
     try {
       const response = await axios.post('http://localhost:5004/api/symptoms/analyze', { 
         symptoms: symptoms,
-        
         userId: loggedUser?.id || "guest_id", 
         userName: loggedUser?.fullName || "Guest User"
-    });
+      });
 
-        console.log("AI DATA RECEIVED:", response.data);
-
+      console.log("AI DATA RECEIVED:", response.data);
       setResult(response.data);
+      setLastSubmitted(symptoms);
     } catch (err) {
       alert("AI Service is currently offline.");
     } finally {
@@ -31,64 +32,105 @@ const SymptomChecker = () => {
   };
 
   return (
-    <div className="ai-container" style={styles.container}>
-      <div style={styles.card}>
-        <h2 style={styles.title}>🩺 AI Symptom Assistant</h2>
-        <p style={styles.subtitle}>Enter your symptoms below for preliminary guidance.</p>
-        
-        <form onSubmit={handleAnalyze}>
+    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+      {/* Header */}
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-8 mb-8 text-center bg-gradient-to-br from-blue-50 to-indigo-50">
+        <h1 className="flex items-center justify-center gap-3 text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 mb-4">
+  
+          {/* Medical Icon */}
+          <span className="bg-slate-100 p-3 rounded-xl shadow-sm">
+            <Stethoscope className="h-8 w-8 text-slate-700" strokeWidth={1.8} />
+          </span>
+
+          AI Symptom Assistant
+        </h1>
+        <p className="text-slate-600 max-w-2xl mx-auto mb-6">
+          Enter your symptoms below to get AI-powered preliminary medical guidance.
+        </p>
+
+        {/* Form */}
+        <form onSubmit={handleAnalyze} className="max-w-2xl mx-auto">
           <textarea
-            style={styles.textarea}
-            placeholder="Describe your symptoms... (e.g., I have a persistent headache and nausea for 2 days)"
+            className="w-full h-36 p-4 rounded-xl border border-slate-200 shadow-sm focus:ring-2 focus:ring-blue-500 outline-none resize-none text-slate-700"
+            placeholder="Describe your symptoms... (e.g., headache, fever, nausea for 2 days)"
             value={symptoms}
             onChange={(e) => setSymptoms(e.target.value)}
             required
           />
-          <button type="submit" disabled={loading} style={loading ? styles.btnDisabled : styles.btn}>
+
+          <button
+            type="submit"
+            disabled={loading || symptoms.trim() === lastSubmitted.trim()}
+            className={`mt-4 w-full py-3 rounded-xl font-semibold text-white transition-all shadow-sm ${
+              loading || symptoms === lastSubmitted
+                ? "bg-slate-400 cursor-not-allowed"
+                : "bg-blue-600 hover:bg-blue-700"
+            }`}
+          >
             {loading ? "Analyzing..." : "Analyze Symptoms"}
           </button>
         </form>
+      </div>
 
-        {result && (
-          <div style={styles.results}>
-            <div style={{...styles.urgency, backgroundColor: result.urgency === 'High' ? '#ffebee' : '#e3f2fd'}}>
-              <strong>Urgency Level:</strong> {result.urgency}
-            </div>
-            
-            <h4 style={{ fontWeight: 'bold', color: '#2c3e50', paddingBottom: '4px', textAlign: 'justify' }}>Suggestions:</h4>
-            <p>{result.suggestions}</p><br />
-            
-            <h4 style={{ fontWeight: 'bold', color: '#2c3e50', paddingBottom: '10px' }}>Recommended Doctor Specialties:</h4>
-            <div style={styles.badgeContainer}>
-              {result.specialties?.map((spec, i) => (
-                <span key={i} style={styles.badge}>{spec}</span>
-              ))}
-            </div>
-            
-            <p style={styles.disclaimer}>
-              ⚠️ Disclaimer: This is an AI-generated suggestion, not a diagnosis. 
-              In case of emergency, call local medical services immediately.
+      {/* Loading Spinner */}
+      {loading && (
+        <div className="flex justify-center items-center py-10">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        </div>
+      )}
+
+      {/* Results */}
+      {result && !loading && (
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-8 space-y-6">
+
+          {/* Urgency */}
+          <div
+            className={`p-4 rounded-xl text-sm font-medium ${
+              result.urgency === "High"
+                ? "bg-red-50 text-red-600 border border-red-200"
+                : "bg-blue-50 text-blue-600 border border-blue-200"
+            }`}
+          >
+            <strong>Urgency Level:</strong> {result.urgency}
+          </div>
+
+          {/* Suggestions */}
+          <div>
+            <h3 className="text-lg font-semibold text-slate-900 mb-2">
+              Suggestions
+            </h3>
+            <p className="text-slate-600 leading-relaxed">
+              {result.suggestions}
             </p>
           </div>
-        )}
-      </div>
+
+          {/* Specialties */}
+          <div>
+            <h3 className="text-lg font-semibold text-slate-900 mb-3">
+              Recommended Doctor Specialties
+            </h3>
+            <div className="flex flex-wrap gap-2">
+              {result.specialties?.map((spec, i) => (
+                <span
+                  key={i}
+                  className="px-4 py-1.5 rounded-full text-sm font-medium bg-indigo-100 text-indigo-600"
+                >
+                  {spec}
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* Disclaimer */}
+          <div className="text-xs text-slate-500 italic border-t pt-4">
+            ⚠️ This is an AI-generated suggestion, not a medical diagnosis. 
+            In case of emergency, contact medical services immediately.
+          </div>
+        </div>
+      )}
     </div>
   );
-};
-
-const styles = {
-  container: { padding: '50px 20px', minHeight: '100vh', backgroundColor: '#f0f2f5' },
-  card: { maxWidth: '700px', margin: '0 auto', background: '#fff', padding: '30px', borderRadius: '12px', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' },
-  title: { color: '#2c3e50', marginBottom: '10px' },
-  subtitle: { color: '#7f8c8d', marginBottom: '20px' },
-  textarea: { width: '100%', height: '120px', padding: '15px', borderRadius: '8px', border: '1px solid #ddd', fontSize: '16px', marginBottom: '15px', outline: 'none' },
-  btn: { width: '100%', padding: '12px', backgroundColor: '#3498db', color: '#fff', border: 'none', borderRadius: '8px', cursor: 'pointer', fontSize: '16px', fontWeight: 'bold' },
-  btnDisabled: { width: '100%', padding: '12px', backgroundColor: '#bdc3c7', color: '#fff', border: 'none', borderRadius: '8px' },
-  results: { marginTop: '30px', borderTop: '2px solid #eee', paddingTop: '20px' },
-  urgency: { padding: '10px', borderRadius: '5px', marginBottom: '15px', color: '#d32f2f' },
-  badgeContainer: { display: 'flex', gap: '10px', flexWrap: 'wrap' },
-  badge: { backgroundColor: '#e8f4fd', color: '#1976d2', padding: '5px 12px', borderRadius: '20px', fontSize: '14px', fontWeight: '500' },
-  disclaimer: { marginTop: '20px', fontSize: '12px', color: '#95a5a6', fontStyle: 'italic' }
 };
 
 export default SymptomChecker;
