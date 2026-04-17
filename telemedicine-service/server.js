@@ -1,6 +1,6 @@
+const dotenv = require("dotenv");
 const express = require("express");
 const cors = require("cors");
-const dotenv = require("dotenv");
 const mongoose = require("mongoose");
 
 const telemedicineRoutes = require("./routes/telemedicineRoutes");
@@ -14,7 +14,7 @@ app.use(express.json());
 app.use("/api/telemedicine", telemedicineRoutes);
 
 const PORT = process.env.PORT || 5003;
-const MONGO_URI = "mongodb+srv://pramiramherath:9999@cluster0.9irtztg.mongodb.net/health_db";
+const MONGO_URI = process.env.MONGO_URI;
 
 mongoose
   .connect(MONGO_URI)

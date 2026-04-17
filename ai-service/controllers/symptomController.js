@@ -3,7 +3,7 @@ const SymptomCheck = require("../models/symptomCheck");
 
 exports.analyzeSymptoms = async (req, res) => {
   try {
-    // 1. Get userId and userName from the request body
+    //Get userId and userName from the request body
     const { symptoms, userId, userName } = req.body;
 
     const groq = new Groq({ apiKey: process.env.GROQ_API_KEY.trim() });
@@ -27,7 +27,6 @@ exports.analyzeSymptoms = async (req, res) => {
 
     const aiResponse = JSON.parse(chatCompletion.choices[0].message.content);
 
-    // 2. Include userId and userName in the database record
     const newEntry = new SymptomCheck({
       userId: userId || "Guest",
       userName: userName || "Anonymous",
@@ -43,5 +42,19 @@ exports.analyzeSymptoms = async (req, res) => {
   } catch (error) {
     console.error("Groq Error:", error);
     res.status(500).json({ error: "Failed to analyze symptoms" });
+  }
+};
+
+//get patients
+exports.getPatients = async (req, res) => {
+  try {
+    const response = await axios.get(
+      "http://localhost:5001/api/admin/all-patients"
+    );
+
+    res.status(200).json(response.data);
+  } catch (err) {
+    console.error("Patient service error:", err.message);
+    res.status(500).json({ message: "Failed to fetch patients" });
   }
 };

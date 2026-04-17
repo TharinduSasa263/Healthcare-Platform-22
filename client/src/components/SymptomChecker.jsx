@@ -6,18 +6,18 @@ const SymptomChecker = () => {
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  const loggedUser = JSON.parse(localStorage.getItem("user") || "{}");
+
   const handleAnalyze = async (e) => {
     e.preventDefault();
     setLoading(true);
-
-    const storedUser = JSON.parse(localStorage.getItem('user'));
 
     try {
       const response = await axios.post('http://localhost:5004/api/symptoms/analyze', { 
         symptoms: symptoms,
         
-        userId: storedUser?._id || "guest_id", 
-        userName: storedUser?.name || "Guest User"
+        userId: loggedUser?.id || "guest_id", 
+        userName: loggedUser?.fullName || "Guest User"
     });
 
         console.log("AI DATA RECEIVED:", response.data);
