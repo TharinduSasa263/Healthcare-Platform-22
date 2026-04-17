@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import axios from 'axios'; // Import Axios for the Notification Service
+import { useNavigate } from 'react-router-dom'; // 1. Import useNavigate
+import axios from 'axios'; 
 import { getDoctorAppointments, updateAppointmentStatus } from '../../api/appointmentService';
 
 const DoctorDashboard = () => {
+  const navigate = useNavigate(); // 2. Initialize navigate
   const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
   const doctorId = storedUser.id || storedUser._id;
   const doctorName = storedUser.fullName || "Doctor";
@@ -27,16 +29,27 @@ const DoctorDashboard = () => {
     }
   };
 
+  // 3. Navigation handler for Video Call
+  const handleVideoCall = (appt) => {
+    // We use the same room naming logic as the Patient Dashboard
+    const roomName = `appt-${appt._id}`;
+    navigate('/telemedicine', { 
+      state: { 
+        roomName, 
+        appointment: appt,
+        doctorName: doctorName,
+        patientName: appt.patientName
+      } 
+    });
+  };
+
   const handleStatusUpdate = async (id, newStatus) => {
     try {
-      // 1. Find the appointment object locally to get patient details
       const appt = appointments.find(a => a._id === id);
       if (!appt) return;
 
-      // 2. Update status in the Appointment Service database
       await updateAppointmentStatus(id, newStatus);
 
-      // 3. TRIGGER NOTIFICATION (Handshake to Port 5008)
       try {
         let emailSubject = "";
         let emailMessage = "";
@@ -51,7 +64,7 @@ const DoctorDashboard = () => {
 
         if (newStatus === 'Accepted' || newStatus === 'Declined') {
           await axios.post('http://localhost:5008/api/notifications/send-email', {
-            to: appt.patientEmail, // Make sure your appointment object has patientEmail!
+            to: appt.patientEmail, 
             subject: emailSubject,
             message: emailMessage
           });
@@ -61,7 +74,6 @@ const DoctorDashboard = () => {
         console.error("❌ Notification Service error:", notifErr.message);
       }
 
-      // 4. Update local UI state
       setAppointments(appointments.map(app => 
         app._id === id ? { ...app, status: newStatus } : app
       ));
@@ -77,6 +89,7 @@ const DoctorDashboard = () => {
       case 'Accepted': return <span className="px-3 py-1 bg-green-100 text-green-800 rounded-full text-xs font-bold shadow-sm ring-1 ring-green-200">ACCEPTED</span>;
       case 'Declined': return <span className="px-3 py-1 bg-red-100 text-red-800 rounded-full text-xs font-bold shadow-sm ring-1 ring-red-200">DECLINED</span>;
       case 'Completed': return <span className="px-3 py-1 bg-slate-100 text-slate-800 rounded-full text-xs font-bold shadow-sm ring-1 ring-slate-200">COMPLETED</span>;
+      case 'Paid': return <span className="px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs font-bold shadow-sm ring-1 ring-blue-200">PAID</span>;
       default: return <span className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xs font-bold shadow-sm ring-1 ring-yellow-200">PENDING</span>;
     }
   };
@@ -190,13 +203,27 @@ const DoctorDashboard = () => {
                       </button>
                     </>
                   )}
-                  {appt.status === 'Accepted' && (
-                    <button 
-                      onClick={() => handleStatusUpdate(appt._id, 'Completed')}
-                      className="px-4 py-2 border border-green-600 bg-green-600 text-white hover:bg-green-700 rounded-lg text-sm font-semibold transition-colors cursor-pointer"
-                    >
-                      Mark Completed
-                    </button>
+                  
+                  {/* UPDATED SECTION: Video Call and Mark Completed buttons for Accepted/Paid status */}
+                  {(appt.status === 'Accepted' || appt.status === 'Paid') && (
+                    <>
+                      <button 
+                        onClick={() => handleVideoCall(appt)}
+                        className="px-4 py-2 bg-indigo-600 text-white hover:bg-indigo-700 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 shadow-sm cursor-pointer"
+                      >
+                        <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                        </svg>
+                        Start Video Call
+                      </button>
+                      
+                      <button 
+                        onClick={() => handleStatusUpdate(appt._id, 'Completed')}
+                        className="px-4 py-2 border border-green-600 bg-green-600 text-white hover:bg-green-700 rounded-lg text-sm font-semibold transition-colors cursor-pointer"
+                      >
+                        Mark Completed
+                      </button>
+                    </>
                   )}
                 </div>
               </div>
