@@ -41,6 +41,9 @@ const Navbar = () => {
                     <Link to="/symptom-checker" className={`px-3 py-2 rounded-md text-sm font-medium transition-colors duration-200 ${isActive('/symptom-checker')}`}>
                       Ask AI
                     </Link>
+                    <Link to="/telemedicine" className={`px-3 py-2 rounded-md text-sm font-medium transition-colors duration-200 ${isActive('/telemedicine')}`}>
+                      Consulting
+                    </Link>
                   </>
                 )}
 
@@ -52,6 +55,9 @@ const Navbar = () => {
                     </Link>
                     <Link to="/doctor-settings" className={`px-3 py-2 rounded-md text-sm font-medium transition-colors duration-200 ${isActive('/doctor-settings')}`}>
                       Doctor Settings
+                    </Link>
+                    <Link to="/telemedicine" className={`px-3 py-2 rounded-md text-sm font-medium transition-colors duration-200 ${isActive('/telemedicine')}`}>
+                      Consulting
                     </Link>
                   </>
                 )}
