@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from "react";
+import { useLocation } from "react-router-dom";
 import VideoConsultation from "./VideoConsultation";
 
 const Telemedicine = () => {
+  const location = useLocation();
   const [sessions, setSessions] = useState([]);
   const [selectedSession, setSelectedSession] = useState(null);
   const [doctors, setDoctors] = useState([]);
@@ -9,20 +11,23 @@ const Telemedicine = () => {
 
   const loggedUser = JSON.parse(localStorage.getItem("user") || "{}");
   const isPatient = loggedUser?.role === "Patient";
-  const isDoctor = loggedUser?.role === "Doctor";
-
-  const [formData, setFormData] = useState({
-    patientId: loggedUser?._id || loggedUser?.id || "",
-    patientName: loggedUser?.fullName || "", // New field
-    doctorId: "",
-    date: "",
-    time: "",
-  });
 
   const API_BASE = "http://localhost:5003/api/telemedicine";
 
-  const getDoctor = (id) => doctors.find((d) => d._id === id);
-  const getPatient = (id) => patients.find((p) => p._id === id);
+  // 1. Catch data passed from the Patient Dashboard navigate()
+  useEffect(() => {
+    if (location.state && location.state.appointment) {
+      const appt = location.state.appointment;
+      
+      setSelectedSession({
+        _id: appt._id,
+        doctorId: appt.doctorId,
+        patientId: appt.patientId,
+        customRoomName: location.state.roomName, // From dashboard state
+        doctorName: location.state.doctorName,   // From dashboard state
+      });
+    }
+  }, [location.state]);
 
   const fetchSessions = async () => {
     try {
@@ -34,209 +39,82 @@ const Telemedicine = () => {
     }
   };
 
-  const fetchDoctors = async () => {
-    try {
-      const res = await fetch(`${API_BASE}/doctors`);
-      const data = await res.json();
-      setDoctors(data);
-    } catch (err) {
-      console.error("Error fetching doctors:", err);
-    }
-  };
-
-  const fetchPatients = async () => {
-    try {
-      const res = await fetch(`${API_BASE}/patients`);
-      const data = await res.json();
-      setPatients(data);
-    } catch (err) {
-      console.error("Error fetching patients:", err);
-    }
-  };
-
   useEffect(() => {
     fetchSessions();
-    fetchDoctors();
-    fetchPatients();
   }, []);
 
-  // Filter sessions based on role
-  const userSessions = sessions
-    .filter((s) => {
-      const userId = loggedUser?._id || loggedUser?.id;
-      return isPatient ? s.patientId === userId : s.doctorId === userId;
-    })
-    .sort((a, b) => new Date(a.date + " " + a.time) - new Date(b.date + " " + b.time));
-
-  const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const res = await fetch(`${API_BASE}/sessions`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(formData),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Failed to create session");
-      alert("Session requested successfully");
-      fetchSessions();
-      setFormData({ ...formData, doctorId: "", date: "", time: "" });
-    } catch (err) {
-      alert(err.message);
-    }
-  };
-
-  const updateSessionStatus = async (id, status) => {
-    try {
-      const res = await fetch(`${API_BASE}/sessions/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status }),
-      });
-      if (res.ok) {
-        fetchSessions();
-      }
-    } catch (err) {
-      console.error("Error updating status:", err);
-    }
-  };
-
-  // Glass UI Button Component
-  const GlassButton = ({ onClick, color, children }) => (
-    <button
-      onClick={onClick}
-      className={`px-4 py-1 rounded-lg backdrop-blur-md bg-opacity-20 border border-white/30 shadow-lg transition-all active:scale-95 ${
-        color === "green" 
-          ? "bg-green-500 text-green-700 hover:bg-green-400" 
-          : "bg-red-500 text-red-700 hover:bg-red-400"
-      }`}
-    >
-      {children}
-    </button>
-  );
-
   return (
-    <div className="min-h-screen bg-gray-100 p-6">
-      <div className="text-center mb-10">
-        <h1 className="text-3xl font-semibold text-[#0f2d52]">
-          Telemedicine Dashboard ({loggedUser.role})
+    <div className="min-h-screen bg-slate-50 p-4 md:p-8">
+      {/* Page Header */}
+      <div className="max-w-7xl mx-auto text-center mb-8">
+        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">
+          Telemedicine <span className="text-blue-600">Portal</span>
         </h1>
-      </div>
-
-      <div className="max-w-6xl mx-auto grid lg:grid-cols-2 gap-8">
-        
-        {/* --- PATIENT VIEW: BOOKING FORM --- */}
-        {isPatient && (
-          <div className="bg-white p-6 rounded-xl shadow">
-            <h2 className="text-xl font-semibold text-[#0f2d52] mb-4">Book Appointment</h2>
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div>
-                <label className="text-xs text-gray-500 ml-1">Patient Name</label>
-                <input
-                  type="text"
-                  name="patientName"
-                  value={formData.patientName}
-                  onChange={handleChange}
-                  required
-                  className="w-full border border-gray-300 p-2 rounded-lg bg-gray-50"
-                />
-              </div>
-              <select
-                name="doctorId"
-                value={formData.doctorId}
-                onChange={handleChange}
-                required
-                className="w-full border border-gray-300 p-2 rounded-lg"
-              >
-                <option value="">Select Doctor</option>
-                {doctors.map((doc) => (
-                  <option key={doc._id} value={doc._id}>
-                    {doc.fullName} ({doc.specialization})
-                  </option>
-                ))}
-              </select>
-              <input type="date" name="date" value={formData.date} onChange={handleChange} required className="w-full border border-gray-300 p-2 rounded-lg" />
-              <input type="time" name="time" value={formData.time} onChange={handleChange} required className="w-full border border-gray-300 p-2 rounded-lg" />
-              <button type="submit" className="w-full bg-[#0f2d52] text-white py-2 rounded-lg hover:bg-[#185fa5]">
-                Request Session
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* --- DOCTOR VIEW: APPROVE SESSIONS --- */}
-        {isDoctor && (
-          <div className="bg-white p-6 rounded-xl shadow h-[450px] flex flex-col">
-            <h2 className="text-xl font-semibold text-[#0f2d52] mb-4 text-orange-600">Pending Requests</h2>
-            <div className="space-y-3 overflow-y-auto flex-1">
-              {userSessions.filter(s => s.status === 'pending').map((s) => (
-                <div key={s._id} className="border p-4 rounded-lg flex justify-between items-center bg-orange-50/50">
-                  <div>
-                    <p className="font-medium">{s.patientName || getPatient(s.patientId)?.fullName || "Unknown Patient"}</p>
-                    <p className="text-xs text-gray-500">{s.date} at {s.time}</p>
-                  </div>
-                  <div className="flex gap-2">
-                    <GlassButton color="green" onClick={() => updateSessionStatus(s._id, "approved")}>Approve</GlassButton>
-                    <GlassButton color="red" onClick={() => updateSessionStatus(s._id, "declined")}>Decline</GlassButton>
-                  </div>
-                </div>
-              ))}
-              {userSessions.filter(s => s.status === 'pending').length === 0 && <p className="text-gray-400 text-center">No pending requests</p>}
-            </div>
-          </div>
-        )}
-
-        {/* --- COMMON: UPCOMING / SCHEDULED SESSIONS --- */}
-        <div className="bg-white p-6 rounded-xl shadow h-[450px] flex flex-col">
-          <h2 className="text-xl font-semibold text-[#0f2d52] mb-4">
-            {isDoctor ? "Your Schedule" : "My Appointments"}
-          </h2>
-          <div className="space-y-3 overflow-y-auto flex-1 pr-2">
-            {userSessions.filter(s => s.status !== 'pending' || isPatient).map((s) => (
-              <div
-                key={s._id}
-                onClick={() => setSelectedSession(s)}
-                className={`border p-4 rounded-lg flex justify-between items-center cursor-pointer transition hover:shadow-md ${selectedSession?._id === s._id ? 'border-blue-500 bg-blue-50' : ''}`}
-              >
-                <div>
-                  <p className="font-medium text-gray-800">
-                    {isDoctor ? `Patient: ${s.patientName || "User"}` : `Doctor: ${getDoctor(s.doctorId)?.fullName}`}
-                  </p>
-                  <p className="text-sm text-gray-600">{new Date(s.date).toLocaleDateString()} at {s.time}</p>
-                </div>
-                <span className={`text-xs px-3 py-1 rounded-full ${s.status === 'approved' ? 'bg-green-100 text-green-600' : s.status === 'declined' ? 'bg-red-100 text-red-600' : 'bg-yellow-100 text-yellow-600'}`}>
-                  {s.status}
-                </span>
-              </div>
-            ))}
-            {userSessions.length === 0 && <p className="text-gray-400">No sessions found</p>}
-          </div>
-        </div>
+        <p className="text-slate-500 mt-2">Secure video consultation with your healthcare provider</p>
       </div>
 
       {/* --- VIDEO SECTION --- */}
-      <div className="max-w-6xl mx-auto mt-10 mb-20">
-        <h2 className="text-2xl font-bold text-center mb-4 text-[#0f2d52]">Video Consultation</h2>
+      <div className="max-w-7xl mx-auto">
         {!selectedSession ? (
-          <div className="bg-white p-10 rounded-xl border-2 border-dashed border-gray-300 text-center text-gray-500">
-            Select a session from the list to launch the video room
+          /* Placeholder when no session is active */
+          <div className="bg-white p-20 rounded-2xl border-2 border-dashed border-slate-200 text-center shadow-sm">
+            <div className="bg-slate-50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4">
+               <svg className="w-10 h-10 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+               </svg>
+            </div>
+            <h3 className="text-lg font-bold text-slate-800">No Active Call</h3>
+            <p className="text-slate-500 mt-1">Select an appointment from your dashboard to start a video call.</p>
           </div>
         ) : (
-          <div className="bg-white p-4 rounded-xl shadow-lg">
-            <div className="flex justify-between items-center mb-4 px-2">
-              <p className="font-semibold text-blue-600 text-lg">Room: session-{selectedSession._id}</p>
-              <button onClick={() => setSelectedSession(null)} className="text-red-500 text-sm font-bold">Close Room</button>
+          /* ACTIVE VIDEO CALL INTERFACE */
+          <div className="bg-white rounded-2xl shadow-xl border border-slate-200 overflow-hidden flex flex-col h-[650px] md:h-[800px]">
+            
+            {/* Top Bar inside the video card */}
+            <div className="bg-white border-b border-slate-100 p-4 flex justify-between items-center shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-3 h-3 bg-red-500 rounded-full animate-pulse"></div>
+                <div>
+                  <h2 className="font-bold text-slate-900 leading-none">
+                    Live Consultation
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-1 uppercase tracking-wider font-semibold">
+                    {selectedSession.doctorName ? `Dr. ${selectedSession.doctorName}` : `Room: ${selectedSession.customRoomName}`}
+                  </p>
+                </div>
+              </div>
+
+              <button 
+                onClick={() => setSelectedSession(null)} 
+                className="px-5 py-2 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-bold transition-all shadow-md active:scale-95"
+              >
+                End Call
+              </button>
             </div>
-            <VideoConsultation
-              roomName={`session-${selectedSession._id}`}
-              userName={loggedUser?.fullName || "User"}
-            />
+            
+            {/* Video Container - This fills all remaining vertical space */}
+            <div className="flex-1 w-full bg-slate-900 relative">
+              <VideoConsultation
+                roomName={selectedSession.customRoomName || `session-${selectedSession._id}`}
+                userName={loggedUser?.fullName || "Patient"}
+              />
+              
+              {/* Optional Overlay Info */}
+              <div className="absolute bottom-4 left-4 pointer-events-none">
+                <div className="bg-black/40 backdrop-blur-md px-3 py-1.5 rounded-lg border border-white/10">
+                   <p className="text-white text-[10px] font-medium opacity-80 uppercase tracking-widest">Secure Connection Active</p>
+                </div>
+              </div>
+            </div>
           </div>
         )}
+      </div>
+
+      {/* Footer hint */}
+      <div className="max-w-7xl mx-auto mt-6 text-center">
+        <p className="text-slate-400 text-sm">
+          Having trouble? Ensure your camera and microphone permissions are enabled in your browser settings.
+        </p>
       </div>
     </div>
   );
