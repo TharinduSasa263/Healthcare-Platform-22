@@ -1,43 +1,44 @@
 import React, { useEffect, useRef } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
 
 const VideoConsultation = ({
   roomName = "telemedicine-demo-room",
-  userName = "Patient Demo",
+  userName = "User",
 }) => {
   const jitsiContainerRef = useRef(null);
   const jitsiApiRef = useRef(null);
-  const location = useLocation();
-  const navigate = useNavigate();
-  
-  // Get appointment details from navigation state
-  const state = location.state || {};
-  const finalRoomName = state.roomName || roomName;
-  const finalUserName = state.patientName || userName;
-  const appointment = state.appointment;
 
   useEffect(() => {
     let api = null;
 
     const loadJitsi = () => {
-      if (jitsiApiRef.current) return; // extra safety
+      if (jitsiApiRef.current) return;
 
+      // THE FIX: Set height to 100% so it fills the parent container from Telemedicine.jsx
       api = new window.JitsiMeetExternalAPI("meet.jit.si", {
-        roomName: finalRoomName,
+        roomName: roomName,
         parentNode: jitsiContainerRef.current,
         width: "100%",
-        height: "calc(100vh - 200px)",
+        height: "100%", // Changed from calc to 100%
         userInfo: {
-          displayName: finalUserName,
+          displayName: userName,
         },
         configOverwrite: {
           startWithAudioMuted: true,
           startWithVideoMuted: false,
           prejoinPageEnabled: false,
+          disableDeepLinking: true, // Prevents mobile app redirects
         },
         interfaceConfigOverwrite: {
           SHOW_JITSI_WATERMARK: false,
           SHOW_WATERMARK_FOR_GUESTS: false,
+          TOOLBAR_BUTTONS: [
+            'microphone', 'camera', 'closedcaptions', 'desktop', 'fullscreen',
+            'fodeviceselection', 'hangup', 'profile', 'chat', 'recording',
+            'livestreaming', 'etherpad', 'sharedvideo', 'settings', 'raisehand',
+            'videoquality', 'filmstrip', 'invite', 'feedback', 'stats', 'shortcuts',
+            'tileview', 'videobackgroundblur', 'download', 'help', 'mute-everyone',
+            'security'
+          ],
         },
       });
 
@@ -60,37 +61,15 @@ const VideoConsultation = ({
         jitsiApiRef.current = null;
       }
     };
-  }, [finalRoomName, finalUserName]);
+  }, [roomName, userName]);
 
+  // THE FIX: Only return the div. No extra padding, headers, or containers.
+  // This allows Telemedicine.jsx to control the size perfectly.
   return (
-    <div className="min-h-screen bg-slate-50 p-4">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-100 p-6 mb-4">
-          <div className="flex justify-between items-center">
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900">Video Consultation</h1>
-              {appointment && (
-                <p className="text-slate-600 mt-2">
-                  Consultation with <span className="font-semibold">{appointment.doctorName}</span>
-                </p>
-              )}
-            </div>
-            <button
-              onClick={() => navigate('/patient-home')}
-              className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-medium rounded-lg transition"
-            >
-              End Call & Leave
-            </button>
-          </div>
-        </div>
-
-        {/* Video Container */}
-        <div className="bg-white rounded-xl shadow-sm border border-slate-100 overflow-hidden">
-          <div ref={jitsiContainerRef} className="w-full" />
-        </div>
-      </div>
-    </div>
+    <div 
+      ref={jitsiContainerRef} 
+      style={{ height: "100%", width: "100%", backgroundColor: "#000" }} 
+    />
   );
 };
 

@@ -1,11 +1,12 @@
 const Session = require("../models/Sessions");
 const axios = require("axios");
 
-//Create a new telemedicine session
+// Create a new telemedicine session
 exports.createSession = async (req, res) => {
   try {
     const {
       patientId,
+      patientName,
       doctorId,
       date,
       time,
@@ -13,7 +14,7 @@ exports.createSession = async (req, res) => {
       status,
     } = req.body;
 
-    //validations
+    // validations
     if (!patientId || !doctorId || !date || !time) {
       return res.status(400).json({
         message: "patientId, doctorId, date, and time are required",
@@ -22,15 +23,15 @@ exports.createSession = async (req, res) => {
 
     const newSession = new Session({
       patientId,
+      patientName: patientName || "Unknown Patient", // Save patient name
       doctorId,
       date,
-      time,                          
+      time,
       meetingLink: meetingLink || "",
       status: status || "pending",
     });
 
     const savedSession = await newSession.save();
-
     res.status(201).json(savedSession);
   } catch (err) {
     console.error("Create session error:", err);
@@ -38,11 +39,38 @@ exports.createSession = async (req, res) => {
   }
 };
 
+//Update Session Status
+exports.updateSessionStatus = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body; // Expecting { status: "approved" } or "declined"
+
+    const allowedStatuses = ["pending", "approved", "declined", "completed"];
+    if (!allowedStatuses.includes(status)) {
+      return res.status(400).json({ message: "Invalid status value" });
+    }
+
+    const updatedSession = await Session.findByIdAndUpdate(
+      id,
+      { status },
+      { new: true } // returns the updated document
+    );
+
+    if (!updatedSession) {
+      return res.status(404).json({ message: "Session not found" });
+    }
+
+    res.status(200).json(updatedSession);
+  } catch (err) {
+    console.error("Update status error:", err);
+    res.status(500).json({ message: err.message });
+  }
+};
+
 // Get all sessions (appointments)
 exports.getSessions = async (req, res) => {
   try {
-    const sessions = await Session.find().sort({ date: 1 });
-
+    const sessions = await Session.find().sort({ date: 1, time: 1 });
     res.status(200).json({ sessions });
   } catch (err) {
     console.error("Get sessions error:", err);
@@ -54,18 +82,14 @@ exports.getSessions = async (req, res) => {
 exports.getSessionsByPatientId = async (req, res) => {
   try {
     const { patientId } = req.params;
-
     if (!patientId) {
-      return res.status(400).json({
-        message: "patientId is required",
-      });
+      return res.status(400).json({ message: "patientId is required" });
     }
 
     const sessions = await Session.find({ patientId })
       .populate("doctorId", "fullName specialization")
       .sort({ date: 1 });
 
-    //keep response consistent
     res.status(200).json({ sessions });
   } catch (err) {
     console.error("Get sessions by patient error:", err);
@@ -73,13 +97,10 @@ exports.getSessionsByPatientId = async (req, res) => {
   }
 };
 
-// Get doctors
+// Get doctors (via external service)
 exports.getDoctors = async (req, res) => {
   try {
-    const response = await axios.get(
-      "http://localhost:5002/api/admin/all-doctors"
-    );
-
+    const response = await axios.get("http://localhost:5002/api/admin/all-doctors");
     res.status(200).json(response.data);
   } catch (err) {
     console.error("Doctor service error:", err.message);
@@ -87,13 +108,10 @@ exports.getDoctors = async (req, res) => {
   }
 };
 
-//get patients
+// Get patients (via external service)
 exports.getPatients = async (req, res) => {
   try {
-    const response = await axios.get(
-      "http://localhost:5001/api/admin/all-patients"
-    );
-
+    const response = await axios.get("http://localhost:5001/api/admin/all-patients");
     res.status(200).json(response.data);
   } catch (err) {
     console.error("Patient service error:", err.message);
