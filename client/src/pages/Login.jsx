@@ -39,7 +39,7 @@ const Login = ({ onSwitchToRegister }) => {
       localStorage.setItem('user', JSON.stringify(data.user));
 
       if (data.user.role === 'Admin') navigate('/admin-usermanagement');
-      else if (data.user.role === 'Doctor') navigate('/doctor-home');
+      else if (data.user.role === 'Doctor') navigate('/doctor-dashboard');
       else navigate('/patient-home');
     } catch (error) {
       setMessage({ type: 'error', text: error.message });
