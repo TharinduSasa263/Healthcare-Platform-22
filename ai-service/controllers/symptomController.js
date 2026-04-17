@@ -1,5 +1,6 @@
 const Groq = require("groq-sdk");
-const SymptomCheck = require("../models/symptomCheck");
+const SymptomCheck = require("../models/SymptomCheck");
+const axios = require("axios");
 
 exports.analyzeSymptoms = async (req, res) => {
   try {
@@ -48,8 +49,10 @@ exports.analyzeSymptoms = async (req, res) => {
 //get patients
 exports.getPatients = async (req, res) => {
   try {
+    const patientServiceBaseUrl =
+      process.env.PATIENT_SERVICE_URL || "http://localhost:5001";
     const response = await axios.get(
-      "http://localhost:5001/api/admin/all-patients"
+      `${patientServiceBaseUrl}/api/admin/all-patients`
     );
 
     res.status(200).json(response.data);

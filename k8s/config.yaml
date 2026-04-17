@@ -1,0 +1,18 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: healthcare-config
+  namespace: healthcare
+data:
+  # Service URLs used by the API Gateway (cluster DNS names)
+  PATIENT_SERVICE: http://patient-service:5001
+  DOCTOR_SERVICE: http://doctor-service:5002
+  TELEMEDICINE_SERVICE: http://telemedicine-service:5003
+  APPOINTMENT_SERVICE: http://appointment-service:5004
+  AI_SERVICE: http://ai-service:5006
+  NOTIFICATION_SERVICE: http://notification-service:5008
+  PAYMENT_SERVICE: http://payment-service:5009
+
+  # CORS allowlist for gateway (edit for your frontend origin)
+  CORS_ORIGIN: http://localhost:5173,http://localhost:3000
+
