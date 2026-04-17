@@ -13,5 +13,5 @@ app.use(express.json());
 
 app.use('/api/symptoms', symptomRoutes);
 
-const PORT = process.env.PORT || 5004;
+const PORT = process.env.PORT || 5006;
 app.listen(PORT, () => console.log(`AI Service running on port ${PORT}`));
