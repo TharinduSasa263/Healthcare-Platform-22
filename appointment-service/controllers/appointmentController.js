@@ -110,7 +110,7 @@ export const updateAppointmentStatus = async (req, res) => {
     const updatedAppointment = await Appointment.findByIdAndUpdate(
       id,
       { status },
-      { new: true }
+      { returnDocument: 'after' } // Mongoose 8+: replaces deprecated { new: true }
     );
 
     if (!updatedAppointment) {
@@ -158,7 +158,7 @@ export const updatePatientAppointment = async (req, res) => {
       return res.status(400).json({ message: 'Slot already taken by another patient' });
     }
 
-    const updated = await Appointment.findByIdAndUpdate(id, { date, timeSlot, status: 'Pending' }, { new: true });
+    const updated = await Appointment.findByIdAndUpdate(id, { date, timeSlot, status: 'Pending' }, { returnDocument: 'after' }); // Mongoose 8+
     res.status(200).json({ message: 'Appointment rescheduled successfully', appointment: updated });
   } catch (error) {
     res.status(500).json({ message: 'Error updating appointment', error: error.message });

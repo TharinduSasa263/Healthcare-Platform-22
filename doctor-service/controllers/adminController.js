@@ -25,7 +25,7 @@ export const approveDoctor = async (req, res) => {
     const updatedDoctor = await Doctor.findByIdAndUpdate(
       doctorId,
       { isApproved: true },
-      { new: true } // 'new: true' is the modern way to return updated doc
+      { returnDocument: 'after' } // Mongoose 8+: replaces deprecated { new: true }
     );
 
     if (!updatedDoctor) {

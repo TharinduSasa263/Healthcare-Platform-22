@@ -8,10 +8,15 @@ app.use(express.json());
 app.use(cors());
 
 const transporter = nodemailer.createTransport({
-    service: 'gmail',
+    host: 'smtp.gmail.com',
+    port: 587,
+    secure: false, // Use STARTTLS (not SSL). Required for Gmail App Passwords on port 587.
     auth: {
         user: process.env.EMAIL_USER,
         pass: process.env.EMAIL_PASS
+    },
+    tls: {
+        rejectUnauthorized: false // Allows self-signed certs in dev/corp environments
     }
 });
 

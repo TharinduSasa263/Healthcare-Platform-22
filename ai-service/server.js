@@ -3,6 +3,9 @@ const express = require('express');
 const cors = require('cors');
 const connectDB = require('./config/db');
 const symptomRoutes = require('./routes/symptomRoutes');
+const { setServers } = require("node:dns/promises");
+
+setServers(["1.1.1.1", "8.8.8.8"]);
 
 dotenv.config();
 connectDB();

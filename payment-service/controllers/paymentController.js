@@ -186,7 +186,7 @@ export const verifyPayment = async (req, res) => {
                 adminVerificationDate: new Date(),
                 adminNotes
             },
-            { new: true }
+            { returnDocument: 'after' } // Mongoose 8+: replaces deprecated { new: true }
         );
 
         if (!payment) {
@@ -224,7 +224,7 @@ export const rejectPayment = async (req, res) => {
                 adminVerificationDate: new Date(),
                 adminNotes
             },
-            { new: true }
+            { returnDocument: 'after' } // Mongoose 8+: replaces deprecated { new: true }
         );
 
         // Send rejection email to patient
