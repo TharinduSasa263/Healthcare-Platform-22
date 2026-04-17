@@ -53,7 +53,7 @@ exports.updateSessionStatus = async (req, res) => {
     const updatedSession = await Session.findByIdAndUpdate(
       id,
       { status },
-      { new: true } // returns the updated document
+      { returnDocument: 'after' } // Mongoose 8+: replaces deprecated { new: true }
     );
 
     if (!updatedSession) {

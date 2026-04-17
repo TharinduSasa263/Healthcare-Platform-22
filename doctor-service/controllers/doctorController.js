@@ -51,7 +51,7 @@ export const updateProfile = async (req, res) => {
     const updatedDoctor = await Doctor.findByIdAndUpdate(
       doctorId,
       { bio, consultationFee, profilePicture },
-      { new: true }
+      { returnDocument: 'after' } // Mongoose 8+: replaces deprecated { new: true }
     ).select('-password');
 
     if (!updatedDoctor) return res.status(404).json({ message: 'Doctor not found' });
