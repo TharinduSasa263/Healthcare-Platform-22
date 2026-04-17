@@ -4,7 +4,8 @@ import axios from 'axios';
 // Helper function to call the Notification Service
 const sendNotification = async (email, subject, message) => {
   try {
-    await axios.post('http://localhost:5008/api/notifications/send-email', {
+    const baseUrl = process.env.NOTIFICATION_SERVICE_URL || 'http://localhost:5008';
+    await axios.post(`${baseUrl}/api/notifications/send-email`, {
       to: email,
       subject: subject,
       message: message
