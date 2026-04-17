@@ -15,7 +15,7 @@ const SymptomChecker = () => {
     setLoading(true);
 
     try {
-      const response = await axios.post('http://localhost:5004/api/symptoms/analyze', { 
+      const response = await axios.post('http://localhost:5006/api/symptoms/analyze', { 
         symptoms: symptoms,
         userId: loggedUser?.id || "guest_id", 
         userName: loggedUser?.fullName || "Guest User"

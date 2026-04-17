@@ -95,19 +95,34 @@ const PatientDashboard = () => {
   if (loading) return <div className="flex justify-center py-20"><div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div></div>;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8">
-      <div className="flex items-center justify-between mb-8 pb-4 border-b border-slate-200">
-        <div>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Welcome, {storedUser.fullName || 'Patient'}</h1>
-          <p className="text-slate-500 mt-1">Manage all your upcoming visits here.</p>
-        </div>
-        <button 
-          onClick={() => navigate('/find-doctor')}
-          className="px-6 py-2 bg-blue-600 text-white rounded-lg font-medium shadow hover:bg-blue-700 transition"
-        >
-          + Book New Appointment
-        </button>
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+
+    <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 sm:p-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-30 bg-gradient-to-br from-slate-50 to-blue-50">
+
+      {/* Left content */}
+      <div>
+        <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
+          Welcome,{" "}
+          <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">
+            {storedUser.fullName || "Patient"}
+          </span>
+        </h1>
+
+        <p className="text-slate-600 mt-2">
+          Manage your appointments and stay on top of your health journey.
+        </p>
       </div>
+
+      {/* Button */}
+      <button
+        onClick={() => navigate("/find-doctor")}
+        className="group relative inline-flex items-center justify-center px-5 py-2 rounded-xl font-semibold text-white bg-blue-600 hover:bg-blue-700 transition-all shadow-sm"
+      >
+        <span className="mr-2 text-lg group-hover:scale-110 transition">+</span>
+        Book Appointment
+      </button>
+
+    </div>
 
       {error ? (
         <div className="text-red-500 bg-red-50 p-4 border rounded-lg">{error}</div>
