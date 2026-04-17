@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { getDoctorAppointments, updateAppointmentStatus } from '../../api/appointmentService';
 
 const DoctorDashboard = () => {
-  // Using dummy doctor ID for testing since we lack Auth Context!
-  const doctorId = '6620ca9bbedbb800123abcd'; // Should be replaced with actual signed-in doctor ID
+  const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
+  const doctorId = storedUser.id || storedUser._id;
   
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
