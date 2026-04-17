@@ -100,3 +100,59 @@ export const updateAppointmentStatus = async (req, res) => {
     res.status(500).json({ message: 'Error updating status', error: error.message });
   }
 };
+
+// 5. Patient: Get their own appointments
+// GET /api/appointments/patient/:patientId
+export const getPatientAppointments = async (req, res) => {
+  try {
+    const { patientId } = req.params;
+    const appointments = await Appointment.find({ patientId }).sort({ date: 1, timeSlot: 1 });
+    res.status(200).json(appointments);
+  } catch (error) {
+    res.status(500).json({ message: 'Error fetching patient appointments', error: error.message });
+  }
+};
+
+// 6. Patient: Update appointment (Reschedule)
+// PUT /api/appointments/:id
+export const updatePatientAppointment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { date, timeSlot } = req.body;
+
+    const appointmentToUpdate = await Appointment.findById(id);
+    if (!appointmentToUpdate) return res.status(404).json({ message: 'Appointment not found' });
+
+    // Collision check
+    const existing = await Appointment.findOne({ 
+      doctorId: appointmentToUpdate.doctorId, 
+      date, 
+      timeSlot, 
+      status: { $ne: 'Declined' },
+      _id: { $ne: id }
+    });
+
+    if (existing) {
+      return res.status(400).json({ message: 'Slot already taken by another patient' });
+    }
+
+    const updated = await Appointment.findByIdAndUpdate(id, { date, timeSlot, status: 'Pending' }, { new: true });
+    res.status(200).json({ message: 'Appointment rescheduled successfully', appointment: updated });
+  } catch (error) {
+    res.status(500).json({ message: 'Error updating appointment', error: error.message });
+  }
+};
+
+// 7. Patient: Delete appointment (Cancel)
+// DELETE /api/appointments/:id
+export const deletePatientAppointment = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const deleted = await Appointment.findByIdAndDelete(id);
+    if (!deleted) return res.status(404).json({ message: 'Appointment not found' });
+
+    res.status(200).json({ message: 'Appointment cancelled successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Error cancelling appointment', error: error.message });
+  }
+};
